@@ -1,11 +1,11 @@
 {
   "name": "api",
-  "module": "index.ts",
+  "module": "server.ts",
   "type": "module",
   "private": true,
   "scripts": {
-    "start": "bun index.ts",
-    "dev": "bun --hot index.ts"
+    "start": "bun server.ts",
+    "dev": "bun --hot server.ts"
   },
   "devDependencies": {
     "@repo/typescript-config": "*",
