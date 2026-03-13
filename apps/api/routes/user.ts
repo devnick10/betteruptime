@@ -10,7 +10,7 @@ const router = Router();
 router.post("/signup", async (req, res) => {
     const { success, data } = AuthSchema.safeParse(req.body)
     if (!success) {
-        res.status(403).json({
+        res.status(411).json({
             message: "Invalid inputs"
         })
         return;
@@ -40,7 +40,7 @@ router.post("/signup", async (req, res) => {
 router.post("/signin", async (req, res) => {
     const { success, data } = AuthSchema.safeParse(req.body)
     if (!success) {
-        res.status(403).json({
+        res.status(411).json({
             message: "Invalid inputs"
         })
         return;
