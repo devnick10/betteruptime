@@ -25,10 +25,10 @@ model Website {
 }
 
 model Region {
-  id        String  @id @default(uuid())
-  name      String
-  websiteId String
-  website   Website @relation(fields: [websiteId], references: [id])
+  id            String      @id @default(uuid())
+  name          String
+  websiteId     String
+  website       Website     @relation(fields: [websiteId], references: [id])
 }
 
 model WebsiteTick {
