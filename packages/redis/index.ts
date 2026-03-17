@@ -42,6 +42,10 @@ export async function xReadGroup(consumerGroup: string, workerId: string): Promi
         }
     );
 
+    if(!res){
+        return undefined
+    }
+
     // @ts-ignore
     const messages: Messages[] | undefined = res[0]?.messages;
     return messages;

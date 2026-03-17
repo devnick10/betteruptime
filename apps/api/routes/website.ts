@@ -41,7 +41,8 @@ router.get('/', async (req, res) => {
                     websiteTicks: {
                         orderBy: {
                             "createdAt": "desc"
-                        }
+                        },
+                        take: 5
                     }
                 }
             }
@@ -56,50 +57,119 @@ router.get('/', async (req, res) => {
 })
 
 router.get('/status/:websiteId', async (req, res) => {
-    const userId = req.userId;
-    const { success, data } = websiteStatusSchema.safeParse(req.params)
-    if (!success) {
-        res.status(411).json({
-            message: "Invalid inputs"
-        })
-        return;
+  const userId = req.userId;
+
+  const { success, data } = websiteStatusSchema.safeParse(req.params);
+
+  if (!success) {
+    return res.status(411).json({
+      message: "Invalid inputs",
+    });
+  }
+
+  try {
+    // ✅ dynamic range
+    const range = Number(req.query.range) === 7 ? 7 : 30;
+
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - range);
+
+    // ✅ helper (FIXES TIMEZONE BUG 🔥)
+    const getLocalDateKey = (date: Date) => {
+      return new Date(
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate()
+      )
+        .toISOString()
+        .split("T")[0];
+    };
+
+    // ✅ validate website
+    const website = await prisma.website.findFirst({
+      where: {
+        id: data.websiteId,
+        userId,
+      },
+      select: {
+        id: true,
+        url: true,
+        createdAt: true,
+        regions: true,
+      },
+    });
+
+    if (!website) {
+      return res.status(404).json({
+        message: "Website not found!",
+      });
     }
 
-    try {
-        const website = await prisma.website.findUnique({
-            where: {
-                id: data.websiteId,
-                userId
-            },
-            include: {
-                websiteTicks: {
-                    select: {
-                        status: true,
-                        response_time_ms: true,
-                    },
-                    orderBy: {
-                        "createdAt": "desc"
-                    },
-                    take: 1
-                },
-                regions: true
-            }
-        })
-        if (!website) {
-            res.status(404).json({
-                message: "website not found!",
-                website
-            })
-            return;
-        }
-        res.status(200).json({
-            message: "website fetched!",
-            website
-        })
-    } catch (error) {
-        console.log(error)
+    // ✅ fetch ticks
+    const ticks = await prisma.websiteTick.findMany({
+      where: {
+        websiteId: data.websiteId,
+        createdAt: {
+          gte: startDate,
+        },
+      },
+      select: {
+        status: true,
+        createdAt: true,
+      },
+    });
+
+    // ✅ aggregate (NO TS ERROR + NO UTC BUG)
+    const map = new Map<string, { total: number; up: number }>();
+
+    ticks.forEach((tick) => {
+      const dateKey = getLocalDateKey(new Date(tick.createdAt));
+
+      const existing = map.get(dateKey!) ?? { total: 0, up: 0 };
+
+      existing.total += 1;
+
+      if (tick.status === "Up") {
+        existing.up += 1;
+      }
+
+      map.set(dateKey!, existing);
+    });
+
+    // ✅ fill missing days (ALSO FIXED)
+    const uptimeData: { date: string; uptime: number }[] = [];
+    const today = new Date();
+
+    for (let i = range - 1; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(today.getDate() - i);
+
+      const key = getLocalDateKey(d);
+
+      const val = map.get(key!) ?? { total: 0, up: 0 };
+
+      const uptime =
+        val.total === 0
+          ? 0
+          : Math.round((val.up / val.total) * 100 * 100) / 100;
+
+      uptimeData.push({
+        date: key!,
+        uptime,
+      });
     }
-})
 
+    return res.status(200).json({
+      message: "Website fetched!",
+      website,
+      uptime: uptimeData,
+    });
 
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+});
 export { router };

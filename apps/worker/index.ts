@@ -16,7 +16,6 @@ async function main() {
 
     const enventIds = res.map(({ id }) => id)
     await xAckBulk(CONSUMER_GROUP, enventIds);
-    console.log(enventIds)
   }
 }
 
