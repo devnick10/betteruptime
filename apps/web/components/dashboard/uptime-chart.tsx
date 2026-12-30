@@ -1,4 +1,4 @@
-"use client";
+"use client"
 
 import {
   AreaChart,
@@ -8,110 +8,105 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-} from "recharts";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { TrendingUp } from "lucide-react";
-import { useState } from "react";
+} from "recharts"
+import type { UptimeData } from "@/components/types"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { TrendingUp } from "lucide-react"
+import { useState } from "react"
 
 export interface UptimeChartProps {
-  data: {
-    date: string;
-    uptime: number;
-  }[];
+  data: UptimeData[]
 }
 
 interface DayData {
-  date: string;
-  uptime: number;
-  shortDay: string;
+  date: string
+  uptime: number | null
+  shortDay: string
 }
 
-const getLocalDateKey = (date: Date) => {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate())
-    .toISOString()
-    .split("T")[0];
-};
+const getDateKey = (date: Date) => date.toISOString().slice(0, 10)
 
 export function UptimeChart({ data }: UptimeChartProps) {
-  const [range, setRange] = useState<7 | 30>(7);
+  const [range, setRange] = useState<7 | 30>(7)
 
   const generateChartData = (): DayData[] => {
-    const today = new Date();
-    const map = new Map<string, number>();
+    const map = new Map<string, number | null>()
 
     data.forEach((d) => {
-      map.set(d.date, d.uptime);
-    });
+      map.set(d.date, d.uptime)
+    })
 
-    const result: DayData[] = [];
+    const result: DayData[] = []
 
     for (let i = range - 1; i >= 0; i--) {
-      const date = new Date();
-      date.setDate(today.getDate() - i);
+      const date = new Date()
+      date.setUTCDate(date.getUTCDate() - i)
 
-      const key = getLocalDateKey(date);
-      const uptime = map.get(key) ?? 0;
+      const key = getDateKey(date)
+      const uptime = map.get(key) ?? null
 
       result.push({
         date: key,
         uptime,
         shortDay: date
-          .toLocaleDateString("en-US", { weekday: "short" })
+          .toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })
           .substring(0, 1),
-      });
+      })
     }
 
-    return result;
-  };
+    return result
+  }
 
-  const chartData = generateChartData();
+  const chartData = generateChartData()
 
-  const avg =
-    chartData.reduce((sum, d) => sum + d.uptime, 0) / chartData.length;
-
+  const valid = chartData.flatMap((d) => (d.uptime === null ? [] : [d.uptime]))
+  const avg = valid.length
+    ? (valid.reduce((a, b) => a + b, 0) / valid.length).toFixed(2) + "%"
+    : "No data"
+  const trendValue =
+    valid.length >= 2 ? valid[valid.length - 1] - valid[0] : null
   const trend =
-    chartData.length >= 2
-      ? chartData[chartData.length - 1].uptime - chartData[0].uptime
-      : 0;
+    trendValue === null ? "No data" : Math.abs(trendValue).toFixed(2) + "%"
 
   return (
     <div className="space-y-6">
-      <Card className="border-0 shadow-xl bg-linear-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-950">
+      <Card className="border-0 bg-linear-to-br from-white to-slate-50 shadow-xl dark:from-slate-900 dark:to-slate-950">
         <CardHeader className="pb-4">
-
           {/* HEADER */}
           <div className="flex items-center justify-between">
             <div>
               <div className="flex items-center gap-3">
-                <CardTitle className="text-2xl font-bold">
-                  Uptime
-                </CardTitle>
+                <CardTitle className="text-2xl font-bold">Uptime</CardTitle>
 
                 <div
                   className={`flex items-center gap-1 text-sm font-semibold ${
-                    trend >= 0 ? "text-emerald-500" : "text-red-500"
+                    trendValue === null
+                      ? "text-muted-foreground"
+                      : trendValue >= 0
+                        ? "text-emerald-500"
+                        : "text-red-500"
                   }`}
                 >
-                  <TrendingUp className="w-4 h-4" />
-                  {Math.abs(trend).toFixed(2)}%
+                  <TrendingUp className="h-4 w-4" />
+                  {trend}
                 </div>
               </div>
 
-              <p className="text-sm text-muted-foreground mt-1">
-                Last {range} days • Avg {avg.toFixed(2)}%
+              <p className="mt-1 text-sm text-muted-foreground">
+                Last {range} days • Avg {avg}
               </p>
             </div>
 
             {/* PREMIUM TOGGLE */}
-            <div className="flex bg-slate-200 dark:bg-slate-800 rounded-xl p-1">
+            <div className="flex rounded-xl bg-slate-200 p-1 dark:bg-slate-800">
               {[7, 30].map((r) => (
                 <button
                   key={r}
                   onClick={() => setRange(r as 7 | 30)}
-                  className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all duration-200 ${
+                  className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-200 ${
                     range === r
-                      ? "bg-white dark:bg-slate-700 shadow text-black dark:text-white"
-                      : "text-slate-600 dark:text-slate-300 hover:opacity-80"
+                      ? "bg-white text-black shadow dark:bg-slate-700 dark:text-white"
+                      : "text-slate-600 hover:opacity-80 dark:text-slate-300"
                   }`}
                 >
                   {r}D
@@ -122,7 +117,7 @@ export function UptimeChart({ data }: UptimeChartProps) {
         </CardHeader>
 
         <CardContent>
-          <div className="w-full h-96">
+          <div className="h-96 w-full">
             <ResponsiveContainer>
               <AreaChart data={chartData}>
                 {/* GRADIENT */}
@@ -156,16 +151,20 @@ export function UptimeChart({ data }: UptimeChartProps) {
                 {/* PREMIUM TOOLTIP */}
                 <Tooltip
                   content={({ active, payload }) => {
-                    if (!active || !payload || !payload.length) return null;
+                    if (!active || !payload || !payload.length) return null
 
-                    const d = payload[0].payload;
+                    const d = payload[0].payload
 
                     return (
-                      <div className="bg-slate-900 text-white px-3 py-2 rounded-lg shadow-lg text-sm">
+                      <div className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white shadow-lg">
                         <p className="opacity-70">{d.date}</p>
-                        <p className="font-semibold">{d.uptime}% uptime</p>
+                        <p className="font-semibold">
+                          {d.uptime === null
+                            ? "No data"
+                            : d.uptime + "% uptime"}
+                        </p>
                       </div>
-                    );
+                    )
                   }}
                 />
 
@@ -186,5 +185,5 @@ export function UptimeChart({ data }: UptimeChartProps) {
         </CardContent>
       </Card>
     </div>
-  );
+  )
 }
