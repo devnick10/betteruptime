@@ -1,7 +1,7 @@
 "use client"
 
 import { UptimeChart } from "@/components/dashboard/uptime-chart"
-import type { Website } from "@/components/types"
+import type { UptimeData, Website } from "@/components/types"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { api } from "@/lib/axios"
@@ -22,19 +22,26 @@ export default function WebsiteDetail() {
   const websiteId = params.id as string
 
   const [website, setWebsite] = useState<Website | null>(null)
-  const [uptime, setUptime] = useState<{ date: string; uptime: number }[]>([])
+  const [uptime, setUptime] = useState<UptimeData[]>([])
   const [isLoading, setIsLoading] = useState(true)
 
   const lastDay = uptime[uptime.length - 1]
 
-  const status = !lastDay ? "Checking" : lastDay.uptime > 0 ? "Up" : "Down"
+  const status =
+    !lastDay || lastDay.uptime === null
+      ? "Checking"
+      : lastDay.uptime > 0
+        ? "Up"
+        : "Down"
 
-  const uptimePercentage =
-    uptime.length > 0
-      ? (uptime.reduce((sum, d) => sum + d.uptime, 0) / uptime.length).toFixed(
-          2
-        )
-      : "0.00"
+  const validUptime = uptime.flatMap((d) =>
+    d.uptime === null ? [] : [d.uptime]
+  )
+  const uptimePercentage = validUptime.length
+    ? (
+        validUptime.reduce((sum, value) => sum + value, 0) / validUptime.length
+      ).toFixed(2)
+    : null
 
   useEffect(() => {
     async function getWebsiteStatus() {
@@ -237,7 +244,11 @@ export default function WebsiteDetail() {
                 </div>
                 <div className="flex justify-between rounded-lg bg-background p-3">
                   <span>Uptime</span>
-                  <span>{uptimePercentage}%</span>
+                  <span>
+                    {uptimePercentage === null
+                      ? "No data"
+                      : `${uptimePercentage}%`}
+                  </span>
                 </div>
               </CardContent>
             </Card>

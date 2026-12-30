@@ -70,14 +70,9 @@ router.get("/status/:websiteId", async (req, res) => {
     const range = Number(req.query.range) === 7 ? 7 : 30
 
     const startDate = new Date()
-    startDate.setDate(startDate.getDate() - range)
+    startDate.setUTCDate(startDate.getUTCDate() - range)
 
-    // ✅ helper (FIXES TIMEZONE BUG 🔥)
-    const getLocalDateKey = (date: Date) => {
-      return new Date(date.getFullYear(), date.getMonth(), date.getDate())
-        .toISOString()
-        .split("T")[0]
-    }
+    const getDateKey = (date: Date) => date.toISOString().slice(0, 10)
 
     // ✅ validate website
     const website = await prisma.website.findFirst({
@@ -113,13 +108,12 @@ router.get("/status/:websiteId", async (req, res) => {
       },
     })
 
-    // ✅ aggregate (NO TS ERROR + NO UTC BUG)
     const map = new Map<string, { total: number; up: number }>()
 
     ticks.forEach((tick) => {
-      const dateKey = getLocalDateKey(new Date(tick.createdAt))
+      const dateKey = getDateKey(new Date(tick.createdAt))
 
-      const existing = map.get(dateKey!) ?? { total: 0, up: 0 }
+      const existing = map.get(dateKey) ?? { total: 0, up: 0 }
 
       existing.total += 1
 
@@ -127,28 +121,22 @@ router.get("/status/:websiteId", async (req, res) => {
         existing.up += 1
       }
 
-      map.set(dateKey!, existing)
+      map.set(dateKey, existing)
     })
 
-    // ✅ fill missing days (ALSO FIXED)
-    const uptimeData: { date: string; uptime: number }[] = []
+    const uptimeData: { date: string; uptime: number | null }[] = []
     const today = new Date()
 
     for (let i = range - 1; i >= 0; i--) {
       const d = new Date()
-      d.setDate(today.getDate() - i)
+      d.setUTCDate(today.getUTCDate() - i)
 
-      const key = getLocalDateKey(d)
-
-      const val = map.get(key!) ?? { total: 0, up: 0 }
+      const key = getDateKey(d)
+      const val = map.get(key) ?? { total: 0, up: 0 }
 
       const uptime =
-        val.total === 0 ? 0 : Math.round((val.up / val.total) * 100 * 100) / 100
-
-      uptimeData.push({
-        date: key!,
-        uptime,
-      })
+        val.total === 0 ? null : Math.round((val.up / val.total) * 10000) / 100
+      uptimeData.push({ date: key, uptime })
     }
 
     return res.status(200).json({
