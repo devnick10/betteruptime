@@ -40,8 +40,13 @@ export default function Dashboard() {
     }
   }
 
-  const handleDeleteWebsite = (id: string) => {
-    setWebsites(websites.filter((w) => w.id !== id))
+  const handleDeleteWebsite = async (id: string) => {
+    try {
+      await api.delete(`/websites/${id}`)
+      setWebsites((list) => list.filter((w) => w.id !== id))
+    } catch (error) {
+      console.error(error)
+    }
   }
 
   const handleSelectWebsite = (id: string) => {
