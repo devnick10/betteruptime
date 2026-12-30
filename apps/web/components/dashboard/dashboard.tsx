@@ -29,7 +29,7 @@ export default function Dashboard() {
     getWebsites()
     const timer = setInterval(getWebsites, 3 * 60 * 1000)
     return () => clearInterval(timer)
-  }, [])
+  }, [getWebsites])
 
   const handleAddWebsite = async (url: string) => {
     try {
