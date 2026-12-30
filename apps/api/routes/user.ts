@@ -16,6 +16,17 @@ router.post("/signup", async (req, res) => {
     return
   }
 
+  const existingUser = await prisma.user.findUnique({
+    where: {
+      email: data.email,
+    },
+  })
+
+  if (existingUser) {
+    res.status(409).json({ message: "Email already registered" })
+    return
+  }
+
   try {
     const hash = await bcrypt.hash(data.password, 10)
     const user = await prisma.user.create({
@@ -32,7 +43,8 @@ router.post("/signup", async (req, res) => {
       token,
     })
   } catch (error) {
-    console.log(error)
+    console.error(error)
+    res.status(500).json({ message: "Internal server error" })
   }
 })
 
@@ -76,6 +88,7 @@ router.post("/signin", async (req, res) => {
     })
   } catch (error) {
     console.log(error)
+    res.status(500).json({ message: "Internal server error" })
   }
 })
 
