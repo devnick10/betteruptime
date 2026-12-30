@@ -11,8 +11,8 @@ const CONSUMER_GROUP = process.env.CONSUMER_GROUP || ""
 const WORKER_ID = process.env.WORKER_ID || ""
 
 async function main() {
+  await createConsumerGroup(CONSUMER_GROUP)
   while (true) {
-    await createConsumerGroup(CONSUMER_GROUP)
     let res = await xClaimStale(CONSUMER_GROUP, WORKER_ID)
     if (res.length === 0) {
       res = (await xReadGroup(CONSUMER_GROUP, WORKER_ID)) ?? []
