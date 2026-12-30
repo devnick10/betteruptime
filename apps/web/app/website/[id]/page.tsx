@@ -65,12 +65,6 @@ export default function WebsiteDetail() {
     try {
       await api.delete(`/websites/${websiteId}`)
       router.push("/dashboard")
-      const stored = localStorage.getItem("websites")
-      if (stored) {
-        const websites: Website[] = JSON.parse(stored)
-        const updated = websites.filter((w) => w.id !== website?.id)
-        localStorage.setItem("websites", JSON.stringify(updated))
-      }
     } catch (error) {
       console.error(error)
     }
