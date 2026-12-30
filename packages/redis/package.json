@@ -5,7 +5,9 @@
   "private": true,
   "devDependencies": {
     "@types/bun": "latest",
-    "@repo/typescript-config": "*"
+    "@repo/typescript-config": "*",
+    "@repo/eslint-config": "*",
+    "eslint": "^9.39.1"
   },
   "exports": {
     "./client": "./index.ts"
@@ -16,5 +18,9 @@
   "dependencies": {
     "dotenv": "^17.3.1",
     "redis": "^5.11.0"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "check-types": "tsc --noEmit"
   }
 }

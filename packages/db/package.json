@@ -6,12 +6,16 @@
   "scripts": {
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:deploy": "prisma migrate deploy"
+    "db:deploy": "prisma migrate deploy",
+    "lint": "eslint .",
+    "check-types": "tsc --noEmit"
   },
   "devDependencies": {
     "@types/bun": "latest",
     "prisma": "^7.5.0",
-    "@repo/typescript-config": "*"
+    "@repo/typescript-config": "*",
+    "@repo/eslint-config": "*",
+    "eslint": "^9.39.1"
   },
   "exports": {
     "./client": "./index.ts"
