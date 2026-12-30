@@ -1,12 +1,12 @@
 import { prisma } from "@repo/db/client"
-import axios from "axios"
+import { safeGet } from "./safeFetch.js"
 
 export async function checkWebsite(url: string, websiteId: string) {
   const startTime = Date.now()
   let status: "Up" | "Down" = "Up"
 
   try {
-    await axios.get(url, { timeout: 5000 })
+    await safeGet(url)
   } catch {
     status = "Down"
   }
