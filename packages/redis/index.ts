@@ -17,10 +17,15 @@ const client = await createClient({
   .connect()
 
 async function xAdd({ url, id }: WebsiteEvent) {
-  await client.xAdd(STREAM_NAME, "*", {
-    url,
-    id,
-  })
+  await client.xAdd(
+    STREAM_NAME,
+    "*",
+    {
+      url,
+      id,
+    },
+    { TRIM: { strategy: "MAXLEN", strategyModifier: "~", threshold: 10000 } } // keep newest 10k messages in the stream and remove the oldest ones
+  )
 }
 
 export async function xAddBulk(websites: WebsiteEvent[]) {
@@ -45,6 +50,7 @@ export async function xReadGroup(
     },
     {
       COUNT: 5,
+      BLOCK: 5000, // Wait for 5 seconds if no messages are available
     }
   )
 
@@ -65,4 +71,31 @@ export async function xAckBulk(consumerGroup: string, enventIds: string[]) {
   for (const id of enventIds) {
     await xAck(consumerGroup, id)
   }
+}
+
+export async function createConsumerGroup(consumerGroup: string) {
+  try {
+    await client.xGroupCreate(STREAM_NAME, consumerGroup, "$", {
+      MKSTREAM: true,
+    })
+  } catch (err) {
+    console.error("Error creating consumer group:", err)
+    if (!(err as Error).message.includes("BUSYGROUP")) throw err
+  }
+}
+
+//
+export async function xClaimStale(
+  group: string,
+  workerId: string
+): Promise<Messages[]> {
+  const res = await client.xAutoClaim(
+    STREAM_NAME,
+    group,
+    workerId,
+    60_000,
+    "0-0",
+    { COUNT: 5 }
+  )
+  return res.messages.filter(Boolean) as unknown as Messages[]
 }
