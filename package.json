@@ -8,6 +8,9 @@
     "format": "prettier --write \"**/*.{js,mjs,cjs,ts,tsx,md,json,yml,yaml,css}\"",
     "format:check": "prettier --check \"**/*.{js,mjs,cjs,ts,tsx,md,json,yml,yaml,css}\"",
     "check-types": "turbo run check-types",
+    "db:generate": "turbo run db:generate",
+    "db:migrate": "turbo run db:migrate",
+    "db:deploy": "turbo run db:deploy",
     "prepare": "husky"
   },
   "devDependencies": {
