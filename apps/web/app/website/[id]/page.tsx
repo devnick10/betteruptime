@@ -131,7 +131,7 @@ export default function WebsiteDetail() {
 
             <div className="flex items-center gap-3">
               <div
-                className={`rounded-full p-3 ${
+                className={`rounded-full p-1.5 ${
                   status === "Up"
                     ? "bg-emerald-100 dark:bg-emerald-900"
                     : status === "Down"
@@ -140,14 +140,14 @@ export default function WebsiteDetail() {
                 }`}
               >
                 {status === "Up" ? (
-                  <CheckCircle2 className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                 ) : (
-                  <AlertCircle className="h-8 w-8 text-red-600 dark:text-red-400" />
+                  <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
                 )}
               </div>
 
-              <div>
-                <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
+              <div className="flex items-center gap-3">
+                <h1 className="text-md font-bold text-slate-900 dark:text-white">
                   {website.url}
                 </h1>
                 <p
